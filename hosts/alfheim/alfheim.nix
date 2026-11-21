@@ -19,6 +19,7 @@ _: {
         gpg
         openrgb
         nextcloud-client
+        nas
         syncthing
         sunshine
         openrazer

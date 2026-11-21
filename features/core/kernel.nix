@@ -192,7 +192,6 @@ _: {
               "affs" # Amiga Fast File System
               "befs" # "Be File System"
               "bfs" # BFS, used by SCO UnixWare OS for the /stand slice
-              "cifs" # Common Internet File System
               "cramfs" # compressed ROM/RAM file system
               "efs" # Extent File System
               "erofs" # Enhanced Read-Only File System
