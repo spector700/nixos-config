@@ -12,6 +12,21 @@
     import-tree.url = "github:vic/import-tree";
     flake-aspects.url = "github:denful/flake-aspects";
 
+    herdr-float = {
+      url = "github:meerzulee/herdr-float";
+      flake = false;
+    };
+
+    herdr-splits = {
+      url = "github:lmilojevicc/herdr-splits.nvim";
+      flake = false;
+    };
+
+    herdr-resurrect = {
+      url = "github:cantona/herdr-resurrect";
+      flake = false;
+    };
+
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";

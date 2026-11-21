@@ -200,6 +200,13 @@ If a binary/program is not installed locally, `nix-shell` to run the tool you
 need for troubleshooting or one-off tasks. The program does not need to be on
 `PATH`.
 
+## Herdr
+
+The user grants standing permission to use Herdr when it is useful, without
+having to request it in each conversation. Follow the installed `herdr --skill`
+instructions and applicable higher-priority rules. Preserve existing sessions
+and ask before using remote machines or taking destructive actions.
+
 ## Rapidly-Evolving Topics
 
 For any question involving technology that changes faster than training data

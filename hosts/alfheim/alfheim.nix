@@ -36,6 +36,7 @@ _: {
         obs
         davinci-resolve
         orcaslicer
+        herdr
       ];
 
       nixos = { pkgs, ... }: {
