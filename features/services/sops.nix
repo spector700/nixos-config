@@ -96,11 +96,11 @@ _: {
           defaultSopsFile = "${secretsFolder}/${hostname}.yaml";
           validateSopsFiles = hostname != "minimal";
 
-          secrets = {
-            "keys/ssh/${user}_${hostname}" = {
-              path = "/home/${user}/.ssh/id_spector";
-            };
-          };
+          # secrets = {
+          #   "keys/ssh/${user}_${hostname}" = {
+          #     path = "/home/${user}/.ssh/id_spector";
+          #   };
+          # };
         };
       };
   };
