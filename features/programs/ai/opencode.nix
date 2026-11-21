@@ -25,10 +25,9 @@ _: {
                 # Dynamic context pruning
                 "@tarquinen/opencode-dcp@latest"
                 # Support background shell commands
-                "opencode-pty"
                 "@plannotator/opencode@latest"
+                "@slkiser/opencode-quota"
                 "oh-my-openagent@latest"
-                "@simonwjackson/opencode-direnv@latest"
               ];
             };
 

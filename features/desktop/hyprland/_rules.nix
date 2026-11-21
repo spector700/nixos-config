@@ -66,11 +66,11 @@ in
         workspace = "4 silent";
       }
       {
-        match.title = "^(Spotify.*)$";
+        match.title = "^(.*Feishin)$";
         workspace = "special:special silent";
       }
       {
-        match.title = "^(signal)$";
+        match.title = "^(Signal)$";
         workspace = "special:special silent";
       }
       {

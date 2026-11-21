@@ -17,6 +17,7 @@ in
           hl.on("hyprland.start", function()
             hl.exec_cmd("wl-paste --watch cliphist store")
             hl.exec_cmd("hyprctl dispatch workspace 1")
+            hl.exec_cmd("feishin")
         ''
       ]
       ++ optionals config.programs.dank-material-shell.enable [
