@@ -87,7 +87,6 @@ _: {
 
             shellAliases = {
               rebuild = "nh os switch";
-              create = "DevAssistant";
               ".." = "cd ..";
               "..." = "cd ../..";
               nn = "cd && cd ${location} && nvim";

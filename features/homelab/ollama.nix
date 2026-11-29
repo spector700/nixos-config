@@ -12,7 +12,7 @@ _: {
     {
       services = {
         open-webui = {
-          enable = true;
+          enable = false;
           environment = {
             ANONYMIZED_TELEMETRY = "False";
             DO_NOT_TRACK = "True";
@@ -37,9 +37,7 @@ _: {
           # Synchronize all currently installed models with those declared in loadModels, removing any models that are installed but not currently declared there.
           syncModels = true;
           loadModels = [
-            "gemma4:12b"
             "qwen3.5:latest"
-            "qwen3:14b"
           ];
           port = 11434;
 
