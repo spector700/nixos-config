@@ -12,6 +12,8 @@
     import-tree.url = "github:vic/import-tree";
     flake-aspects.url = "github:denful/flake-aspects";
 
+    llm-agents.url = "github:numtide/llm-agents.nix/9e137fb04294426cdd3a8f97d5a6835c9124e13f";
+
     herdr-float = {
       url = "github:meerzulee/herdr-float";
       flake = false;

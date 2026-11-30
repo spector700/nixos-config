@@ -24,6 +24,7 @@ _: {
         sunshine
         openrazer
         stylix
+        ollama
 
         # PROGRAMS
         hyprland
@@ -36,7 +37,6 @@ _: {
         obs
         davinci-resolve
         orcaslicer
-        herdr
       ];
 
       nixos = { pkgs, ... }: {
@@ -46,6 +46,11 @@ _: {
         ];
 
         networking.hostName = "alfheim";
+
+        nix.settings = {
+          substituters = [ "https://cache.numtide.com" ];
+          trusted-public-keys = [ "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=" ];
+        };
 
         programs.nix-ld.enable = true;
 
@@ -113,12 +118,14 @@ _: {
         };
       };
 
-      homeManager = { pkgs, ... }: {
+      homeManager = { pkgs, inputs, ... }: {
 
         home.packages = with pkgs; [
           gimp
           feishin
           vial
+          brave
+          inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.herdr-app
         ];
       };
     };
