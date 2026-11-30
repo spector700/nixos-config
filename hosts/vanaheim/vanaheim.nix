@@ -3,7 +3,7 @@ _: {
     vanaheim = {
       includes = with aspects; [
         # CORE
-        lvm-btrfs
+        linode-tmpfs
         core
         impermanence
         cpu-amd
@@ -14,7 +14,6 @@ _: {
         sops
         gpg
         home-manager
-        tailscale
 
         # HOMELAB
         grafana
@@ -28,16 +27,17 @@ _: {
         {
           inputs,
           config,
+          lib,
           pkgs,
           ...
         }:
         let
           secretsPath = (toString inputs.nix-secrets) + "/sops";
 
-          macAddress = "92:00:06:ed:33:ca";
-          networkInterface = "enp1s0";
-          ipv6Address = "2a01:4f9:c010:eb77::1";
-          gateway = "fe80::1";
+          # macAddress = "92:00:06:ed:33:ca";
+          # networkInterface = "enp1s0";
+          # ipv6Address = "2600:3c00::2000:f3ff:fe46:3c30::1";
+          # gateway = "fe80::1";
         in
         {
 
@@ -52,23 +52,25 @@ _: {
           networking = {
             hostName = "vanaheim";
 
-            interfaces."${networkInterface}" = {
-              ipv6.addresses = [
-                {
-                  address = "${ipv6Address}";
-                  prefixLength = 64;
-                }
-              ];
-            };
-            defaultGateway6 = {
-              address = "${gateway}";
-              interface = "${networkInterface}";
-            };
+            # interfaces."${networkInterface}" = {
+            #   ipv6.addresses = [
+            #     {
+            #       address = "${ipv6Address}";
+            #       prefixLength = 64;
+            #     }
+            #   ];
+            # };
+            # defaultGateway6 = {
+            #   address = "${gateway}";
+            #   interface = "${networkInterface}";
+            # };
           };
 
           services = {
+            prometheus.alertmanager.extraFlags = [ "--cluster.listen-address=" ];
+
             # rename the external interface based on the MAC of the interface
-            udev.extraRules = ''SUBSYSTEM=="net", ATTR{address}=="${macAddress}", NAME="${networkInterface}"'';
+            # udev.extraRules = ''SUBSYSTEM=="net", ATTR{address}=="${macAddress}", NAME="${networkInterface}"'';
 
             fail2ban = {
               enable = true;
@@ -79,11 +81,21 @@ _: {
 
           boot = {
             kernelPackages = pkgs.linuxPackages_latest;
+
+            loader = {
+              systemd-boot.enable = lib.mkForce false;
+              efi.canTouchEfiVariables = lib.mkForce false;
+              grub = {
+                enable = true;
+                device = "nodev";
+              };
+            };
           };
 
           modules = {
             boot = {
               enableKernelTweaks = true;
+              impermanence.rootMode = "tmpfs";
             };
 
             networking.optimizeTcp = true;
@@ -93,7 +105,6 @@ _: {
               autoLogin = false;
             };
 
-            disko.disk = "/dev/sda";
           };
         };
 

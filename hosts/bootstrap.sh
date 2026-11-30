@@ -15,6 +15,7 @@ ssh_key=$HOME/.ssh/id_spector
 persist_dir=""
 luks_passphrase=""
 luks_secondary_drive_labels=""
+kexec_extra_flags=""
 nix_src_path="/home/${target_user}"
 git_root=$(git rev-parse --show-toplevel)
 nix_secrets_dir=$HOME/Projects/nix-secrets # Path to the nix-secrets repository
@@ -32,7 +33,7 @@ trap cleanup exit
 # Copy data to the target machine
 function sync() {
   # $1 = user, $2 = source, $3 = destination
-  rsync -av --mkpath --filter=':- .gitignore' -e "ssh -oControlMaster=no -l $1 -oport=${ssh_port_post}" "$2" "$1@${target_destination}:${nix_src_path}"
+  rsync -av --mkpath --filter=':- .gitignore' -e "ssh -oControlMaster=no -l $1 -oport=${ssh_port_post} -i '$ssh_key'" "$2" "$1@${target_destination}:${nix_src_path}"
 }
 
 # Usage function
@@ -55,6 +56,7 @@ function help_and_exit() {
   echo "  --port <ssh_port_post>                       specify the ssh port to use for remote access. Default=${ssh_port_post}."
   echo '  --luks-secondary-drive-labels <drives>  specify LUKS device names separated by commas.'
   echo '                                          Example: --luks-secondary-drive-labels "cryptprimary,cryptextra"'
+  echo '  --kexec-extra-flags <flags>             pass extra flags to kexec.'
   echo "  --impermanence                          Use this flag if the target machine has impermanence enabled. WARNING: Assumes /persist path."
   echo "  --debug                                 Enable debug mode."
   echo "  -h | --help                             Print this help."
@@ -85,6 +87,10 @@ while [[ $# -gt 0 ]]; do
     shift
     luks_secondary_drive_labels=$1
     ;;
+  --kexec-extra-flags)
+    shift
+    kexec_extra_flags=$1
+    ;;
   --port)
     shift
     ssh_port_post=$1
@@ -114,6 +120,11 @@ if [ -z "$target_hostname" ] || [ -z "$target_destination" ] || [ -z "$ssh_key" 
   help_and_exit
 fi
 
+if [[ ! "$target_hostname" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]]; then
+  red "ERROR: Invalid hostname."
+  exit 1
+fi
+
 # SSH commands
 ssh_cmd="ssh \
         -oControlPath=none \
@@ -132,18 +143,108 @@ cd "$git_root"
 
 # Setup minimal environment for nixos-anywhere and run it
 generated_hardware_config=0
+function host_can_decrypt_secrets() (
+  set +x
+  export SOPS_AGE_KEY SOPS_AGE_KEY_FILE=/dev/null
+  SOPS_AGE_KEY=$(ssh-to-age -private-key -i "$1") || return 1
+  sops --decrypt "$nix_secrets_dir/sops/${target_hostname}.yaml" >/dev/null || return 1
+  sops --decrypt "$nix_secrets_dir/sops/shared.yaml" >/dev/null || return 1
+)
+
+function secrets_revision_matches_lock() {
+  [ "$(python3 -c 'import json; d = json.load(open("flake.lock")); print(d["nodes"][d["nodes"]["root"]["inputs"]["nix-secrets"]]["locked"]["rev"])')" = "$(git -C "$nix_secrets_dir" rev-parse HEAD)" ]
+}
+
+function prepare_host_sops() {
+  local host_key=$1 host_age_key branch upstream
+  local host_secret="sops/${target_hostname}.yaml"
+  local -a secret_files=(.sops.yaml "$host_secret" sops/shared.yaml)
+
+  if [ -n "$(git -C "$nix_secrets_dir" status --porcelain)" ]; then
+    red "The nix-secrets checkout has uncommitted changes; review them before bootstrapping."
+    return 1
+  fi
+  branch=$(git -C "$nix_secrets_dir" branch --show-current)
+  upstream=$(git -C "$nix_secrets_dir" rev-parse --abbrev-ref '@{upstream}') || return 1
+  if [ "$branch" != main ] || [ "$(git -C "$nix_secrets_dir" rev-parse HEAD)" != "$(git -C "$nix_secrets_dir" rev-parse "$upstream")" ]; then
+    red "nix-secrets must be on main with no local commits ahead of or behind its upstream."
+    return 1
+  fi
+  if [ ! -f "$nix_secrets_dir/$host_secret" ] || [ ! -f "$nix_secrets_dir/sops/shared.yaml" ]; then
+    red "Create and configure the host and shared SOPS files before bootstrapping."
+    return 1
+  fi
+  if [ -z "$(yq ".keys.hosts[] | select(anchor == \"$target_hostname\")" "$SOPS_FILE")" ]; then
+    red "No SOPS host recipient exists for $target_hostname; configure its creation rules first."
+    return 1
+  fi
+  if ! no_or_yes "Replace the existing $target_hostname SOPS host recipient and publish the updated secrets?"; then
+    if ! secrets_revision_matches_lock; then
+      red "The locked nix-secrets revision does not match the local checkout; cannot skip rekeying safely."
+      return 1
+    fi
+    if ! host_can_decrypt_secrets "$host_key"; then
+      red "The saved host key cannot decrypt both required secrets files; cannot continue without updating recipients."
+      return 1
+    fi
+    green "The saved host key can decrypt the locked secrets; continuing without replacing recipients."
+    return 0
+  fi
+
+  host_age_key=$(ssh-to-age <"$host_key.pub")
+  sops_update_age_key hosts "$target_hostname" "$host_age_key"
+  for secret in "$host_secret" sops/shared.yaml; do
+    sops --config "$SOPS_FILE" updatekeys -y "$nix_secrets_dir/$secret"
+  done
+
+  # Prove the generated host identity can decrypt both files without printing secrets.
+  if ! host_can_decrypt_secrets "$host_key"; then
+    red "The saved host key cannot decrypt both required secrets files; refusing to publish."
+    return 1
+  fi
+
+  git -C "$nix_secrets_dir" add -- "${secret_files[@]}"
+  if ! git -C "$nix_secrets_dir" diff --cached --quiet; then
+    git -C "$nix_secrets_dir" commit -m "chore: update ${target_hostname} host recipient"
+  fi
+  git -C "$nix_secrets_dir" push
+  nix flake update nix-secrets
+  if ! secrets_revision_matches_lock; then
+    red "The locked nix-secrets revision does not match the published checkout."
+    return 1
+  fi
+}
+
 function nixos_anywhere() {
   green "Installing NixOS on remote host $target_hostname at $target_destination"
 
   ###
   # nixos-anywhere extra-files generation
   ###
-  green "Preparing a new ssh_host_ed25519_key pair for $target_hostname."
+  local key_dir="${XDG_STATE_HOME:-$HOME/.local/state}/nixos-bootstrap/$target_hostname"
+  local host_key="$key_dir/ssh_host_ed25519_key"
+  install -d -m700 "$key_dir"
+  if [ ! -f "$host_key" ]; then
+    ssh-keygen -t ed25519 -f "$host_key" -C "$target_user"@"$target_hostname" -N ""
+  fi
+  if [ ! -f "$host_key.pub" ]; then
+    red "Missing public key for $host_key; review the saved key before retrying."
+    return 1
+  fi
+  if [ "$(ssh-keygen -y -f "$host_key" | awk '{print $1, $2}')" != "$(awk '{print $1, $2}' "$host_key.pub")" ]; then
+    red "The saved SSH host key and public key do not match."
+    return 1
+  fi
+  chmod 600 "$host_key"
+  prepare_host_sops "$host_key"
+
+  green "Preparing the saved SSH host key for $target_hostname."
   # Create the directory where sshd expects to find the host keys
   install -d -m755 "$temp/$persist_dir/etc/ssh"
 
   # Generate host ssh key pair without a passphrase
-  ssh-keygen -t ed25519 -f "$temp/$persist_dir/etc/ssh/ssh_host_ed25519_key" -C "$target_user"@"$target_hostname" -N ""
+  install -m600 "$host_key" "$temp/$persist_dir/etc/ssh/ssh_host_ed25519_key"
+  install -m644 "$host_key.pub" "$temp/$persist_dir/etc/ssh/ssh_host_ed25519_key.pub"
 
   # Set the correct permissions so sshd will accept the key
   chmod 600 "$temp/$persist_dir/etc/ssh/ssh_host_ed25519_key"
@@ -172,10 +273,10 @@ function nixos_anywhere() {
   fi
 
   # If you are rebuilding a machine without any hardware changes, this is likely unneeded or even possibly disruptive
-  if no_or_yes "Generate a new hardware config for this host? Yes if your nix-config doesn't have an entry for this host."; then
+  if no_or_yes "Generate a new hardware config for this host? This overwrites the existing hardware config."; then
     hardware_config="${git_root}/hosts/${target_hostname}/_hardware-configuration.nix"
-    if [ -e "$hardware_config" ] || [ -L "$hardware_config" ]; then
-      red "Refusing to overwrite existing $hardware_config. Review and move it manually first."
+    if [ -L "$hardware_config" ]; then
+      red "Refusing to overwrite symlink $hardware_config. Review it manually first."
       return 1
     fi
     green "Generating _hardware-configuration.nix on $target_hostname. Ensure the host aspect imports it."
@@ -183,6 +284,7 @@ function nixos_anywhere() {
       --ssh-port "$ssh_port" \
       --post-kexec-ssh-port "$ssh_port" \
       --extra-files "$temp" \
+      --kexec-extra-flags "$kexec_extra_flags" \
       --flake .#"$target_hostname" \
       root@"$target_destination" \
       -i "$ssh_key" \
@@ -195,6 +297,7 @@ function nixos_anywhere() {
       --ssh-port "$ssh_port" \
       --post-kexec-ssh-port "$ssh_port" \
       --extra-files "$temp" \
+      --kexec-extra-flags "$kexec_extra_flags" \
       --flake .#"$target_hostname" \
       root@"$target_destination" \
       -i "$ssh_key"
@@ -208,7 +311,7 @@ function nixos_anywhere() {
   ssh-keyscan -p "$ssh_port_post" "$target_destination" | grep -v '^#' >>~/.ssh/known_hosts || true
 
   if [ -n "$persist_dir" ]; then
-    $ssh_cmd "sudo cp /etc/machine-id $persist_dir/etc/machine-id || true"
+    $ssh_cmd "if ! [ /etc/machine-id -ef $persist_dir/etc/machine-id ]; then sudo cp /etc/machine-id $persist_dir/etc/machine-id; fi"
     $ssh_cmd "sudo cp -R /etc/ssh/ $persist_dir/etc/ssh/ || true"
   fi
 }
@@ -266,12 +369,14 @@ if [ -z "${target_hostname}" ] || [ -z "${target_destination}" ] || [ -z "${ssh_
   help_and_exit
 fi
 
+installed=0
 if no_or_yes "Run nixos-anywhere installation? This can erase the target disks."; then
   nixos_anywhere
+  installed=1
 fi
 
 updated_age_keys=0
-if yes_or_no "Generate host (ssh-based) age key?"; then
+if [ "$installed" = 0 ] && yes_or_no "Generate host (ssh-based) age key?"; then
   sops_generate_host_age_key
   updated_age_keys=1
 fi

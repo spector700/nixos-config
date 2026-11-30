@@ -22,7 +22,13 @@ _: {
         enable = mkOption {
           default = true;
           type = types.bool;
-          description = "Wipe root filesystem and restore blank root BTRFS subvolume on boot.";
+          description = "Enable impermanent root and persistent state.";
+        };
+
+        rootMode = mkOption {
+          default = "btrfs";
+          type = types.enum [ "btrfs" "tmpfs" ];
+          description = "Method used to provide an impermanent root filesystem.";
         };
 
         removeOldRootsAfterDays = mkOption {
@@ -36,14 +42,17 @@ _: {
         assertions = [
           {
             assertion =
-              config.fileSystems."/".fsType == "btrfs"
-              && config.fileSystems."/".device == "/dev/root_vg/root"
-              && builtins.elem "subvol=/root" config.fileSystems."/".options;
-            message = "Impermanence rollback requires the /root Btrfs subvolume on /dev/root_vg/root.";
+              if cfg.rootMode == "tmpfs" then
+                config.fileSystems."/".fsType == "tmpfs"
+              else
+                config.fileSystems."/".fsType == "btrfs"
+                && config.fileSystems."/".device == "/dev/root_vg/root"
+                && builtins.elem "subvol=/root" config.fileSystems."/".options;
+            message = "Impermanence requires a tmpfs root or the configured Btrfs root subvolume.";
           }
         ];
 
-        boot.initrd.systemd = {
+        boot.initrd.systemd = mkIf (cfg.rootMode == "btrfs") {
           initrdBin = with pkgs; [
             btrfs-progs
             coreutils
@@ -148,7 +157,7 @@ _: {
                   done
               '';
             in
-            [ impermanence-fsdiff ];
+            lib.optional (cfg.rootMode == "btrfs") impermanence-fsdiff;
 
           persistence."/persist" = {
             hideMounts = true;
