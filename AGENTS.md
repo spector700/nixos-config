@@ -40,6 +40,14 @@ Custom options generally live under `modules.*`; use existing patterns and
 avoid unnecessary option surfaces. See
 `features/programs/ai/_ai-tools/skills/writing-nix/SKILL.md` for style.
 
+## Nix style
+
+- Use `inherit (lib)` for library functions used in a module.
+- Use `with pkgs;` where it makes package lists clearer; keep its scope narrow.
+- Group related attributes into common sets rather than scattering repeated
+  prefixes, and follow the spacing and formatting of surrounding code.
+- Format touched Nix files with nixfmt without reformatting unrelated changes.
+
 ## Validation and deployment
 
 ```bash

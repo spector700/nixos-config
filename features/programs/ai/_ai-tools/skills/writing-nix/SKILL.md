@@ -16,8 +16,10 @@ description: Write idiomatic, maintainable, and performant Nix code. Use when cr
 
 ### 1. The `with` Statement
 
-**NEVER use `with`**. It breaks static analysis, tools (LSP), and readability.
-For a single symbol use direct qualification; for 3+ symbols use `inherit`.
+Prefer `inherit (lib)` for library functions. Use `with pkgs;` for package
+lists when it improves readability, keeping its scope narrow. Avoid `with lib`.
+Group related attributes into common sets and follow surrounding spacing;
+format touched Nix files with nixfmt.
 
 ```nix
 # BAD
