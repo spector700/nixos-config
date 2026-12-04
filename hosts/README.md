@@ -38,10 +38,17 @@ Review `hosts/bootstrap.sh` and `hosts/helpers.sh` before use: they encode
 repository-specific secrets paths, SSH assumptions and installation behavior.
 The script's `--help` describes its arguments; `--impermanence` assumes
 `/persist`. Generated hardware configuration goes to
-`hosts/<host>/_hardware-configuration.nix`; an existing file is not overwritten.
-The host aspect must import it. SSH host-key checking is disabled by parts of
-the script, so verify fingerprints independently. No bootstrap or deployment
-has been tested by these instructions.
+`hosts/<host>/_hardware-configuration.nix`; answering yes to generation
+overwrites an existing file. The host aspect must import it. SSH host-key
+checking is disabled by parts of the script, so verify fingerprints
+independently. No bootstrap or deployment has been tested by these instructions.
+
+If kexec fails with `kexec_file_load failed: Address not available` (reported on
+Ubuntu 26.04), retry with `--kexec-extra-flags "-c"`. This uses the older
+`kexec_load` syscall; it may not work with Secure Boot or kernel lockdown. The
+flag got past this error on vanaheim, but does not guarantee a successful
+installation or boot. See
+[nixos-anywhere issue #651](https://github.com/nix-community/nixos-anywhere/issues/651).
 
 For an existing machine, `just diff <host>` compares the **local** active
 generation with a freshly built host configuration. To deploy over SSH port
