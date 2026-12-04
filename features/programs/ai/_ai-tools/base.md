@@ -203,9 +203,15 @@ need for troubleshooting or one-off tasks. The program does not need to be on
 ## Herdr
 
 The user grants standing permission to use Herdr when it is useful, without
-having to request it in each conversation. Follow the installed `herdr --skill`
-instructions and applicable higher-priority rules. Preserve existing sessions
-and ask before using remote machines or taking destructive actions.
+having to request it in each conversation. Follow the applicable installed
+skill instructions and higher-priority rules. Preserve existing sessions and
+ask before using remote machines or taking destructive actions.
+
+Herdr Desktop is distinct from the Herdr TUI: when running in Desktop
+(`HC_TERMINAL_ID`), use `herdr-app --skill` for window and tab operations and
+`hc --skill` for terminal operations. Do not conclude that Herdr is unavailable
+just because `HERDR_ENV` is unset; that check belongs to the TUI, whose
+instructions are in `herdr --skill`.
 
 ## Rapidly-Evolving Topics
 

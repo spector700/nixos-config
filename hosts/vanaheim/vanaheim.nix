@@ -29,8 +29,6 @@ _: {
           pkgs,
           ...
         }:
-        let
-        in
         {
 
           imports = [

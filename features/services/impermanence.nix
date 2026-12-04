@@ -27,7 +27,10 @@ _: {
 
         rootMode = mkOption {
           default = "btrfs";
-          type = types.enum [ "btrfs" "tmpfs" ];
+          type = types.enum [
+            "btrfs"
+            "tmpfs"
+          ];
           description = "Method used to provide an impermanent root filesystem.";
         };
 

@@ -28,7 +28,10 @@
         nodev = {
           "/" = {
             fsType = "tmpfs";
-            mountOptions = [ "size=25%" "mode=755" ];
+            mountOptions = [
+              "size=25%"
+              "mode=755"
+            ];
           };
           "/boot" = {
             fsType = "none";

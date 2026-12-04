@@ -12,7 +12,7 @@ _: {
         ;
 
       placeholders = config.sops.placeholder;
-      domain = placeholders.domain;
+      inherit (placeholders) domain;
       url = "https://${domain}";
       templatePath = name: config.sops.templates.${name}.path;
       router = rule: service: priority: {
@@ -70,7 +70,7 @@ _: {
                 };
                 certificatesResolvers.letsencrypt.acme = {
                   storage = "/letsencrypt/acme.json";
-                  email = placeholders.email;
+                  inherit (placeholders) email;
                   tlsChallenge = { };
                 };
               };

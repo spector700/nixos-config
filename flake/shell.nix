@@ -8,6 +8,8 @@
 
         NIX_CONFIG = "extra-experimental-features = nix-command flakes";
 
+        inherit (config.pre-commit) shellHook;
+
         # packages available in the dev shell
         # inputsFrom = [ config.treefmt.build.devShell ];
         #
