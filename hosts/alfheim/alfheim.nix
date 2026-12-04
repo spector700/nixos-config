@@ -24,7 +24,6 @@ _: {
         sunshine
         openrazer
         stylix
-        ollama
 
         # PROGRAMS
         hyprland

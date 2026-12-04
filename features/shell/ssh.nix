@@ -89,6 +89,7 @@ _: {
 
     homeManager =
       {
+        inputs,
         self,
         osConfig,
         config,
@@ -100,9 +101,19 @@ _: {
         user = osConfig.modules.os.mainUser;
       in
       {
+        sops.secrets."ip" = {
+          sopsFile = "${inputs.nix-secrets}/sops/vanaheim.yaml";
+        };
+
+        sops.templates."ssh-vanaheim.conf".content = ''
+          Host vanaheim
+            HostName ${config.sops.placeholder."ip"}
+        '';
+
         programs.ssh = {
           enable = true;
           enableDefaultConfig = false;
+          includes = [ config.sops.templates."ssh-vanaheim.conf".path ];
 
           settings = {
             ${builtins.concatStringsSep " " hostnames} = {
@@ -123,9 +134,13 @@ _: {
             };
 
             "vanaheim" = {
-              HostName = "2a01:4f9:c010:eb77::1";
               User = user;
-              IdentityFile = "${homeDirectory}/.ssh/id_spector";
+              port = 5010;
+              IdentityFile =
+                if osConfig.networking.hostName == "alfheim" then
+                  osConfig.sops.secrets."keys/ssh/spector_alfheim".path
+                else
+                  "${homeDirectory}/.ssh/id_spector";
             };
 
             "hermes" = {

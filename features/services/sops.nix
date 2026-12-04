@@ -4,6 +4,7 @@ _: {
       {
         inputs,
         config,
+        lib,
         pkgs,
         ...
       }:
@@ -57,6 +58,9 @@ _: {
               sopsFile = "${secretsPath}/shared.yaml";
               neededForUsers = true;
             };
+          }
+          // lib.optionalAttrs (hostName == "alfheim") {
+            "keys/ssh/spector_alfheim".owner = user;
           };
         };
         # The containing folders are created as root and if this is the first ~/.config/ entry,
@@ -76,31 +80,21 @@ _: {
     homeManager =
       {
         inputs,
-        config,
         osConfig,
         ...
       }:
       let
         secretsFolder = (toString inputs.nix-secrets) + "/sops";
-        inherit (config.home) homeDirectory;
-        user = osConfig.modules.os.mainUser;
         hostname = osConfig.networking.hostName;
       in
       {
         imports = [ inputs.sops-nix.homeManagerModules.sops ];
 
         sops = {
-          # This is the age key and needs to have been copied to this location on the host
-          age.keyFile = "${homeDirectory}/.config/sops/age/keys.txt";
+          age.keyFile = osConfig.sops.secrets."keys/age".path;
 
           defaultSopsFile = "${secretsFolder}/${hostname}.yaml";
           validateSopsFiles = hostname != "minimal";
-
-          # secrets = {
-          #   "keys/ssh/${user}_${hostname}" = {
-          #     path = "/home/${user}/.ssh/id_spector";
-          #   };
-          # };
         };
       };
   };
