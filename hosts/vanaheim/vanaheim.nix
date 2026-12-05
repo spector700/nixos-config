@@ -21,6 +21,7 @@ _: {
         alloy
         loki
         netbird-server
+        netbird-client
       ];
 
       nixos =

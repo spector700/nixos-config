@@ -16,7 +16,6 @@ _: {
         ;
       cfg = config.modules.homelab.alloy;
       lokiPort = toString config.services.loki.configuration.server.http_listen_port;
-      tailscaleIP = "100.105.161.102";
 
       alloyConfig = pkgs.writeText "config.alloy" ''
         // ----------------------------------------------------------------
@@ -82,11 +81,11 @@ _: {
         ${optionalString cfg.enableRemoteIngestion ''
           // ----------------------------------------------------------------
           // Remote ingestion: accept log pushes from homelab Alloy agents
-          // Listens on Tailscale interface only (${tailscaleIP}:3031)
+          // Firewall and NetBird policy restrict access to this listener.
           // ----------------------------------------------------------------
           loki.source.api "remote_agents" {
             http {
-              listen_address = "${tailscaleIP}"
+              listen_address = "0.0.0.0"
               listen_port    = 3031
             }
             forward_to = [loki.relabel.remote.receiver]
@@ -111,8 +110,8 @@ _: {
           default = true;
           description = ''
             Accept log pushes from remote Alloy agents (Unraid, HA VM, etc.)
-            via a Loki-compatible HTTP endpoint on the Tailscale interface.
-            Listens on ${tailscaleIP}:3031.
+            via a Loki-compatible HTTP endpoint on port 3031.
+            Restrict access with the host firewall and NetBird policy.
           '';
         };
       };
@@ -123,8 +122,8 @@ _: {
           configPath = alloyConfig;
         };
 
-        # Open Tailscale interface for remote log ingestion
-        networking.firewall.interfaces."tailscale0".allowedTCPPorts = mkIf cfg.enableRemoteIngestion [
+        # NetBird policy must restrict which peers may push logs.
+        networking.firewall.interfaces."wt0".allowedTCPPorts = mkIf cfg.enableRemoteIngestion [
           3031
         ];
       };

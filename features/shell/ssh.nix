@@ -144,7 +144,7 @@ _: {
             };
 
             "hermes" = {
-              HostName = "192.168.1.109";
+              HostName = "192.168.1.104";
               User = user;
               IdentityFile = "${homeDirectory}/.ssh/id_ed25519_hermes";
             };
