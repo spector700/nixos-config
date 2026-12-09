@@ -48,11 +48,9 @@ update-nix-secrets:
 sync USER HOST PATH:
 	rsync -av --filter=':- .gitignore' -e "ssh -l {{USER}} -oport=5010" . {{USER}}@{{HOST}}:{{PATH}}/nixos-config
 
-# Run nixos-rebuild on the remote host
+# Build and deploy the configuration to the remote host
 rebuild-deploy HOST:
-	NIX_SSHOPTS="-p5010" nixos-rebuild --target-host {{HOST}} --sudo --show-trace --impure --flake .#"{{HOST}}" switch
-	# Use nh when https://github.com/nix-community/nh/issues/428 is fixed, does not ssh correctly
-	# NIX_SSHOPTS="-p5010" nh os switch -H {{HOST}} --target-host {{HOST}}
+	NIX_SSHOPTS="-p5010" nh os switch -H {{HOST}} --target-host {{HOST}} .
 
 # Called by the rekey recipe
 sops-rekey:
