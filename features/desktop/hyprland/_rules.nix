@@ -70,10 +70,6 @@ in
         workspace = "special:special silent";
       }
       {
-        match.title = "^(Signal)$";
-        workspace = "special:special silent";
-      }
-      {
         match.class = "^(mpv|.+exe|celluloid)$";
         idle_inhibit = "focus";
       }
