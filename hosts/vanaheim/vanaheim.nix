@@ -22,6 +22,7 @@ _: {
         loki
         netbird-server
         netbird-client
+        beszel
       ];
 
       nixos =

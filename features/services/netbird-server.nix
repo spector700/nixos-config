@@ -234,6 +234,7 @@ _: {
                 environment = {
                   NB_PROXY_MANAGEMENT_ADDRESS = "http://127.0.0.1:8081";
                   NB_PROXY_ALLOW_INSECURE = "true";
+                  NB_PROXY_PRIVATE = "true";
                   NB_PROXY_ADDRESS = "127.0.0.1:8443";
                   NB_PROXY_CERTIFICATE_DIRECTORY = "/certs";
                   NB_PROXY_ACME_CERTIFICATES = "true";
