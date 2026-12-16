@@ -122,6 +122,7 @@ _: {
         home.packages = with pkgs; [
           gimp
           feishin
+          music-assistant-desktop
           vial
           brave
           inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.herdr-app
