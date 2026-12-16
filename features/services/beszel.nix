@@ -20,10 +20,13 @@ _: {
 
         agent = {
           enable = true;
-          environment.HUB_URL = "http://127.0.0.1:${toString hubPort}";
+          environment = {
+            HUB_URL = "http://127.0.0.1:${toString hubPort}";
+            KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBLm8LkHTD1V5GqI60Q/3F5HPsm2zkFJDF7/a/oPVdP3";
+          };
           # The token is a secret and must come from SOPS. systemd reads the
           # file before dropping privileges, so the dynamic user needs no access.
-          # environmentFile = config.sops.templates."beszel-agent.env".path;
+          environmentFile = config.sops.templates."beszel-agent.env".path;
         };
       };
 
@@ -38,6 +41,12 @@ _: {
       networking.firewall.interfaces."wt0".allowedTCPPorts = [ hubPort ];
 
       systemd.tmpfiles.rules = [ "d /var/lib/private 0700 root root -" ];
+
+      # Impermanence copies the persistent parent's permissions on each switch.
+      system.activationScripts.beszelPrivatePermissions = mkIf config.modules.boot.impermanence.enable {
+        deps = [ "createPersistentStorageDirs" ];
+        text = "chmod 0700 /var/lib/private";
+      };
 
       environment.persistence."/persist".directories = mkIf config.modules.boot.impermanence.enable [
         "/var/lib/private/beszel-hub"
