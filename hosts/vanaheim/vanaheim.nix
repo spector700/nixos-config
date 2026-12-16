@@ -23,6 +23,7 @@ _: {
         netbird-server
         netbird-client
         beszel
+        ntfy
       ];
 
       nixos =
