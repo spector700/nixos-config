@@ -1,6 +1,11 @@
 _: {
   flake.aspects.netbird-client.nixos =
-    { config, lib, ... }:
+    {
+      config,
+      inputs,
+      lib,
+      ...
+    }:
     let
       inherit (lib) mkIf optional;
     in
@@ -21,7 +26,7 @@ _: {
 
       sops = {
         secrets = {
-          domain = { };
+          domain.sopsFile = "${inputs.nix-secrets}/sops/shared.yaml";
           "netbird/client-setup-key" = { };
         };
         templates."netbird-client.env".content = ''

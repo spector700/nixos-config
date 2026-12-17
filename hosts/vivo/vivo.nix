@@ -19,14 +19,16 @@ _: {
         printing
         home-manager
         syncthing
-        tailscale
         stylix
+        nextcloud-client
+        netbird-client
 
         # PROGRAMS
         niri
         dms
         vscode
         thunar
+        opencode
       ];
 
       nixos = { pkgs, ... }: {
