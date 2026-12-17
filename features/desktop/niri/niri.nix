@@ -28,12 +28,11 @@ _: {
         {
           imports = [
             inputs.niri-flake.nixosModules.niri
-            { nixpkgs.overlays = [ inputs.niri-flake.overlays.niri ]; }
           ];
 
           programs.niri = {
             enable = true;
-            package = pkgs.niri-unstable;
+            package = pkgs.niri;
           };
 
           modules.desktop.startCommand = "${config.programs.niri.package}/bin/niri-session";

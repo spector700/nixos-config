@@ -26,7 +26,6 @@
   },
   "radiusStrength": 38,
   "clockFormat": "24h",
-  "animationDuration": 200,
   "blurBorderEnabled": true,
   "greeterEnableFprint": true,
   "useAutoLocation": true,
@@ -65,10 +64,12 @@
       "smartAutoHide": false,
       "useOverlayLayer": false,
       "editOnRightClick": false,
+      "showEditWidgetsInContextMenu": true,
       "showOnFullscreen": false,
       "openOnOverview": false,
       "groupByApp": false,
       "separatePinnedAndRunningApps": false,
+      "showRunningApps": true,
       "restoreSpecialWorkspaceOnClick": false,
       "isolateDisplays": false,
       "indicatorStyle": "circle",
@@ -372,15 +373,30 @@
       ],
       "rightWidgets": [
         {
-          "id": "cpuUsage",
+          "id": "sysmon",
           "enabled": true,
-          "minimumWidth": false
+          "popout": "processes",
+          "metrics": [
+            {
+              "device": "cpu",
+              "vals": [
+                "usage"
+              ]
+            }
+          ]
         },
         {
-          "id": "memUsage",
+          "id": "sysmon",
           "enabled": true,
-          "minimumWidth": false,
-          "showInGb": false
+          "popout": "processes",
+          "metrics": [
+            {
+              "device": "memory",
+              "vals": [
+                "used"
+              ]
+            }
+          ]
         },
         {
           "id": "battery",
@@ -483,15 +499,30 @@
       ],
       "rightWidgets": [
         {
-          "id": "cpuUsage",
+          "id": "sysmon",
           "enabled": true,
-          "minimumWidth": false
+          "popout": "processes",
+          "metrics": [
+            {
+              "device": "cpu",
+              "vals": [
+                "usage"
+              ]
+            }
+          ]
         },
         {
-          "id": "memUsage",
+          "id": "sysmon",
           "enabled": true,
-          "minimumWidth": false,
-          "showInGb": false
+          "popout": "processes",
+          "metrics": [
+            {
+              "device": "memory",
+              "vals": [
+                "used"
+              ]
+            }
+          ]
         },
         {
           "id": "tailscale",
@@ -576,7 +607,7 @@
     }
   },
   "frameMode": "separate",
-  "configVersion": 42,
+  "configVersion": 52,
   "motionEffect": 0,
   "terminalPalette": "low",
   "frameEnabled": false,
@@ -779,5 +810,7 @@
   "matugenSourceMode": "dominant",
   "matugenContrast": 0,
   "matugenTemplateGtk": true,
-  "wallpaperFillMode": "Fill"
+  "wallpaperFillMode": "Fill",
+  "motionDuration": 0,
+  "controlCenterColumns": 8
 }
