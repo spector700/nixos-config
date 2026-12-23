@@ -34,10 +34,9 @@ _: {
             # automatically import host SSH keys as age keys
             # maps to ["/persist/etc/ssh/ssh_host_ed25519_key"]
             sshKeyPaths = map getKeyPath keys;
-            # key that is expected to already be in the file system
-            keyFile = "/home/${user}/.config/sops/age/keys.txt";
-            # This will generate a new key if the key specified above does not exist
-            generateKey = true;
+            # The user key is a system secret, so it cannot bootstrap itself.
+            keyFile = null;
+            generateKey = false;
           };
           # secrets will be output to /run/secrets
           # e.g. /run/secrets/msmtp-password
@@ -80,6 +79,7 @@ _: {
     homeManager =
       {
         inputs,
+        config,
         osConfig,
         ...
       }:
@@ -89,6 +89,11 @@ _: {
       in
       {
         imports = [ inputs.sops-nix.homeManagerModules.sops ];
+
+        # Home Manager manages the default SOPS CLI identity path.
+        home.file.".config/sops/age/keys.txt".source =
+          config.lib.file.mkOutOfStoreSymlink
+            osConfig.sops.secrets."keys/age".path;
 
         sops = {
           age.keyFile = osConfig.sops.secrets."keys/age".path;

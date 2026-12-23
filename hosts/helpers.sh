@@ -154,6 +154,10 @@ function sops_generate_user_age_key() {
 }
 
 function sops_setup_user_age_key() {
+	if [[ $- == *x* ]]; then
+		red "Disable --debug before generating or inspecting user age keys."
+		return 1
+	fi
 	target_user="$1"
 	target_hostname="$2"
 
@@ -168,12 +172,15 @@ function sops_setup_user_age_key() {
 		sops --config "$config" -e "$secret_file" >"$secret_file.enc"
 		mv "$secret_file.enc" "$secret_file"
 	fi
+	if ! sops --config "$config" -d "$secret_file" >/dev/null; then
+		red "Cannot decrypt $secret_file; refusing to generate a replacement key."
+		return 1
+	fi
 	if ! sops --config "$config" -d --extract '["keys"]["age"]' "$secret_file" >/dev/null 2>&1; then
 		if [ -z "$age_secret_key" ]; then
 			sops_generate_user_age_key "${target_user}" "${target_hostname}"
 		fi
-		# shellcheck disable=SC2116,SC2086
-		sops --config "$config" --set "$(echo '["keys"]["age"] "'$age_secret_key'"')" "$secret_file"
+		printf '"%s"' "$age_secret_key" | sops set --value-stdin "$secret_file" '["keys"]["age"]'
 	else
 		green "Age key already exists for ${target_hostname}"
 	fi

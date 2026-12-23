@@ -17,6 +17,9 @@
 4. Configure networking, the main user, SOPS secrets and SSH access. For a
    remote host verify the interface, addresses, gateway, credentials and port
    before switching; the existing SSH aspect uses port 5010.
+   The host SOPS file must already contain a valid `keys/age` matching the
+   `user_hostname` recipient before installation. The installer verifies this
+   before updating host recipients; provision it separately if it is missing.
 5. If selecting `lvm-btrfs`, set `modules.disko.disk` to the intended target
    device. Review `features/disko/lvm-btrfs.nix` and the impermanence aspect:
    they assume a particular LVM/Btrfs layout and root volume.
@@ -42,6 +45,22 @@ The script's `--help` describes its arguments; `--impermanence` assumes
 overwrites an existing file. The host aspect must import it. SSH host-key
 checking is disabled by parts of the script, so verify fingerprints
 independently. No bootstrap or deployment has been tested by these instructions.
+
+## Migrating the SOPS user key
+
+NixOS decrypts system secrets using the persistent SSH host key; Home Manager
+links the provisioned user age key to `~/.config/sops/age/keys.txt`, the
+default path used by SOPS. Before activating this configuration on an existing
+host, verify that its actual persistent SSH private key alone can decrypt all
+required system SOPS files and that `/persist` is available early in boot. Keep
+an independently usable recovery identity and tested console access.
+
+Home Manager is configured to move an unmanaged existing `keys.txt` to
+`keys.txt.backup`; an existing backup may block activation. Securely back up the
+old file independently before activation, and do not discard it until its
+recovery value has been assessed. After activation, check that the default path
+resolves to the provisioned user key and that both system and Home Manager
+secret activation succeed.
 
 If kexec fails with `kexec_file_load failed: Address not available` (reported on
 Ubuntu 26.04), retry with `--kexec-extra-flags "-c"`. This uses the older

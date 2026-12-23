@@ -145,10 +145,35 @@ cd "$git_root"
 generated_hardware_config=0
 function host_can_decrypt_secrets() (
 	set +x
-	export SOPS_AGE_KEY SOPS_AGE_KEY_FILE=/dev/null
-	SOPS_AGE_KEY=$(ssh-to-age -private-key -i "$1") || return 1
-	sops --decrypt "$nix_secrets_dir/sops/${target_hostname}.yaml" >/dev/null || return 1
-	sops --decrypt "$nix_secrets_dir/sops/shared.yaml" >/dev/null || return 1
+	local host_identity
+	host_identity=$(ssh-to-age -private-key -i "$1") || return 1
+	for secret in "$nix_secrets_dir/sops/${target_hostname}.yaml" "$nix_secrets_dir/sops/shared.yaml"; do
+		env -i PATH="$PATH" HOME="$temp/nonexistent-sops-home" XDG_CONFIG_HOME="$temp/nonexistent-sops-home" \
+			SOPS_AGE_KEY="$host_identity" SOPS_AGE_KEY_FILE=/dev/null \
+			sops --decrypt "$secret" >/dev/null || return 1
+	done
+)
+
+function require_user_age_key() (
+	set +x
+	local secret_file="$nix_secrets_dir/sops/${target_hostname}.yaml" identity recipient expected secret
+	if ! identity=$(sops --decrypt --extract '["keys"]["age"]' "$secret_file") ||
+		! recipient=$(printf '%s\n' "$identity" | age-keygen -y); then
+		red "The host file must already contain a decryptable, valid keys/age before installation."
+		return 1
+	fi
+	expected=$(yq ".keys.users[] | select(anchor == \"${target_user}_${target_hostname}\")" "$SOPS_FILE")
+	if [ -z "$expected" ] || [ "$recipient" != "$expected" ]; then
+		red "The host user age key does not match its configured recipient."
+		return 1
+	fi
+	for secret in "$secret_file" "$nix_secrets_dir/sops/shared.yaml"; do
+		if ! env -i PATH="$PATH" HOME="$temp/nonexistent-sops-home" XDG_CONFIG_HOME="$temp/nonexistent-sops-home" \
+			SOPS_AGE_KEY="$identity" SOPS_AGE_KEY_FILE=/dev/null sops --decrypt "$secret" >/dev/null; then
+			red "The user age key cannot decrypt $secret. Update its recipients before installation."
+			return 1
+		fi
+	done
 )
 
 function secrets_revision_matches_lock() {
@@ -174,6 +199,7 @@ function prepare_host_sops() {
 		red "Create and configure the host and shared SOPS files before bootstrapping."
 		return 1
 	fi
+	require_user_age_key || return 1
 	if [ -z "$(yq ".keys.hosts[] | select(anchor == \"$target_hostname\")" "$SOPS_FILE")" ]; then
 		red "No SOPS host recipient exists for $target_hostname; configure its creation rules first."
 		return 1
@@ -217,6 +243,13 @@ function prepare_host_sops() {
 
 function nixos_anywhere() {
 	green "Installing NixOS on remote host $target_hostname at $target_destination"
+	local impermanence_enabled
+	impermanence_enabled=$(nix eval --json --no-write-lock-file ".#nixosConfigurations.${target_hostname}.config.modules.boot.impermanence.enable") || return 1
+	if { [ "$impermanence_enabled" = true ] && [ -z "$persist_dir" ]; } ||
+		{ [ "$impermanence_enabled" = false ] && [ -n "$persist_dir" ]; }; then
+		red "The --impermanence flag does not match the target host configuration."
+		return 1
+	fi
 
 	###
 	# nixos-anywhere extra-files generation
