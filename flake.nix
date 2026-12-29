@@ -14,21 +14,6 @@
 
     llm-agents.url = "github:numtide/llm-agents.nix/9e137fb04294426cdd3a8f97d5a6835c9124e13f";
 
-    herdr-float = {
-      url = "github:meerzulee/herdr-float";
-      flake = false;
-    };
-
-    herdr-splits = {
-      url = "github:lmilojevicc/herdr-splits.nvim";
-      flake = false;
-    };
-
-    herdr-resurrect = {
-      url = "github:cantona/herdr-resurrect";
-      flake = false;
-    };
-
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";

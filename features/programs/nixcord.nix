@@ -8,7 +8,7 @@
 
       discord = {
         enable = false;
-        vencord.enable = false;
+        # vencord.enable = false;
       };
 
       vesktop = {
