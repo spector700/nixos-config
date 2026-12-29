@@ -29,6 +29,7 @@ _: {
         vscode
         thunar
         opencode
+        orcaslicer
       ];
 
       nixos = { pkgs, ... }: {
@@ -40,6 +41,8 @@ _: {
         networking.hostName = "vivo";
 
         programs.nix-ld.enable = true;
+
+        hardware.keyboard.qmk.enable = true;
 
         boot = {
           kernelPackages = pkgs.linuxPackages_latest;
@@ -115,7 +118,9 @@ _: {
       homeManager = { pkgs, ... }: {
 
         home.packages = with pkgs; [
-          feishin
+          music-assistant-desktop
+          # zmk-studio
+          chromium
         ];
       };
     };
